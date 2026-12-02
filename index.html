@@ -177,7 +177,7 @@ textarea{width:100%;font:inherit;font-size:15px;padding:8px 10px;border:1px soli
 </div>
 
 <div class="toast" id="toast"></div>
-<div class="banner" id="banner"><div class="bh" id="bh"></div><div class="bw" id="bw"></div></div>
+<div class="banner" id="banner"><div class="bh" id="bh"></div><div class="bw" id="bsub"></div></div>
 
 <div class="ov" id="goov"><div class="card">
   <h2 id="goh"></h2><div class="sub" id="gos"></div>
@@ -360,15 +360,15 @@ function toast(msg){const el=$("toast");el.textContent=msg;el.classList.add("sho
 function tryOpen(i){
   if(S.over){openDlg(i);return}
   const d=S.board[i],t=S.turn;
-  if(d&&d.home){toast(nameOf(i)+" is a home base and can\u2019t be taken.");return}
-  if(!canReach(i,t)){toast(TEAM[t]+" can\u2019t take "+nameOf(i)+" yet. It has to touch a prefecture "+TEAM[t]+" owns, or be across a crossing from one.");return}
+  if(d&&d.home){toast(nameOf(i)+" is a home base and can’t be taken.");return}
+  if(!canReach(i,t)){toast(TEAM[t]+" can’t take "+nameOf(i)+" yet. It has to touch a prefecture "+TEAM[t]+" owns, or be across a crossing from one.");return}
   openDlg(i);
 }
 function problem(){
   const d=S.board[sel],w=$("wi").value.trim().toUpperCase();
   if(!player)return "Choose a team.";
   if(S.over)return "The game is over.";
-  if(rolling)return "Rolling\u2026";
+  if(rolling)return "Rolling…";
   if(!canReach(sel,player))return TEAM[player]+" needs to own a neighbouring prefecture, or one across a crossing, first.";
   const ri=reqInfo();
   if(!d&&S.gmode==="random"&&!ri.l)return "Roll a letter first.";
@@ -376,19 +376,19 @@ function problem(){
   if(!/^[A-Z]+$/.test(w))return "Letters A–Z only, no spaces or symbols.";
   if(!d&&ri.l&&w[0]!==ri.l)return "The word must start with "+ri.l+".";
   if(d&&w[0]!==d.l)return "To steal this area the word must start with "+d.l+".";
-  if(S.used.includes(w))return "\u201c"+w+"\u201d has already been used. Each word can only be used once.";
+  if(S.used.includes(w))return "“"+w+"” has already been used. Each word can only be used once.";
   if(d&&scoreOf(w)<=d.n)return "You need more than "+d.n+" points to take this area (that word scores "+scoreOf(w)+").";
   return "";
 }
 function refresh(){
   const rl=rrLeft(S.turn);$("droll").textContent="Re-roll ("+rl+" left)";$("droll").disabled=rl<=0||rolling;
   const q=reqInfo(),dd=S.board[sel];
-  $("rq").textContent=(dd&&!dd.home)?"Steal: the word must start with "+dd.l+" (this area's letter)":q.l?(S.gmode==="shiri"?"Word must start with "+q.l+" \u00b7 "+q.note:"Word must start with "+q.l):(S.gmode==="shiri"?q.note:"");
+  $("rq").textContent=(dd&&!dd.home)?"Steal: the word must start with "+dd.l+" (this area's letter)":q.l?(S.gmode==="shiri"?"Word must start with "+q.l+" · "+q.note:"Word must start with "+q.l):(S.gmode==="shiri"?q.note:"");
   if(S.gmode==="random"&&poolEmpty&&!(dd&&!dd.home))$("rq").textContent="No letters left in the pool. Turn some on in Settings.";
   const d=S.board[sel],w=$("wi").value.trim().toUpperCase();
   const clean=/^[A-Z]+$/.test(w);
   let ct="";
-  if(w&&clean){const sc=scoreOf(w),B=S.bonus;ct=w.length+" letter"+(w.length===1?"":"s");if(sc!==w.length)ct+=" · bonus word ("+(B.type==="mul"?"\u00d7":"+")+B.x+") = "+sc+" points";else ct+=" = "+sc+" point"+(sc===1?"":"s");if(!d)ct+=" · starts with "+w[0]}
+  if(w&&clean){const sc=scoreOf(w),B=S.bonus;ct=w.length+" letter"+(w.length===1?"":"s");if(sc!==w.length)ct+=" · bonus word ("+(B.type==="mul"?"×":"+")+B.x+") = "+sc+" points";else ct+=" = "+sc+" point"+(sc===1?"":"s");if(!d)ct+=" · starts with "+w[0]}
   $("cnt").textContent=ct;
   const pr=problem();
   $("msg").textContent=rolling?"":pr;
@@ -399,7 +399,7 @@ function openDlg(i){
   $("cn").textContent=p[1]+" "+p[0];
   const home=d&&d.home,locked=!!home||S.over;
   $("cs").textContent=(home?"Home base for "+TEAM[d.p]+". It can't be taken.":d?"Held by "+TEAM[d.p]+" · "+d.l+d.n+" · word: "+(d.w||"(not recorded)")+(d.len&&d.len!==d.n?" ("+d.len+" letters + bonus)":"")+". Beat "+d.n+" points to steal it.":"Unclaimed")+((S.over&&!home)?" The game is over.":"");
-  $("tb").textContent=TEAM[S.turn]+"\u2019s turn \u00b7 Round "+(Math.floor(S.turns/2)+1);
+  $("tb").textContent=TEAM[S.turn]+"’s turn · Round "+(Math.floor(S.turns/2)+1);
   $("tb").className="tb "+S.turn;
   $("tb").style.display=locked?"none":"";
   $("wi").parentElement.style.display=locked?"none":"";
@@ -414,15 +414,18 @@ function openDlg(i){
   poolEmpty=false;
   if(rollIv){clearInterval(rollIv);rollIv=null}rolling=false;
   const wantRoll=!locked&&!d&&S.gmode==="random";
-  $("rollbox").style.display=wantRoll?"":"none";
-  $("dbig").textContent=S.cur||"\u2013";
+  stealOpen=!locked&&!!d&&S.gmode==="random";
+  if(stealOpen){const k=S.turns+":"+i;if(stealKey!==k){stealKey=k;stealAt=Date.now()}}
+  $("rollbox").style.display=(wantRoll||stealOpen)?"":"none";
+  $("droll").style.display=stealOpen?"none":"";
+  $("dbig").textContent=stealOpen?d.l:(S.cur||"–");
   refresh();
   if(locked)$("msg").textContent="";
   $("ov").classList.add("show");
   if(wantRoll&&!S.cur)roll(false);
   setTimeout(()=>{if(!locked)$("wi").focus()},50);
 }
-const close=()=>{$("ov").classList.remove("show");if(rollIv){clearInterval(rollIv);rollIv=null}rolling=false;tick()};
+const close=()=>{stealOpen=false;$("ov").classList.remove("show");if(rollIv){clearInterval(rollIv);rollIv=null}rolling=false;tick()};
 $("wi").addEventListener("input",refresh);
 $("cx").onclick=close;
 $("ov").onclick=e=>{if(e.target.id==="ov")close()};
@@ -489,7 +492,7 @@ function pickLetter(){
   for(let i=0;i<cand.length;i++){t-=w[i];if(t<=0)return cand[i]}
   return cand[cand.length-1];
 }
-let rollIv=null,poolEmpty=false;
+let rollIv=null,poolEmpty=false,stealOpen=false,stealKey="",stealAt=0;
 const other=t=>t==="red"?"blue":"red";
 const rrLeft=t=>Math.max(0,S.rrMax-(S.rrUsed[t]||0));
 function pickFirst(){return S.first==="blue"?"blue":S.first==="random"?(Math.random()<.5?"red":"blue"):"red"}
@@ -512,15 +515,16 @@ function renderScore(){
   const dice='<svg class="die" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><circle cx="15.5" cy="8.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="8.5" cy="15.5" r="1.6"/><circle cx="15.5" cy="15.5" r="1.6"/></svg>';
   ["red","blue"].forEach(k=>{
     const a=t[k][0],p=t[k][1];
-    let h=TEAM[k]+": "+a+(a===1?" area":" areas")+" \u00b7 "+p+(p===1?" pt":" pts");
-    if(S.gmode==="random")h+=' \u00b7 <span class="rr" title="Re-rolls left" aria-label="Re-rolls left">'+dice+" "+rrLeft(k)+"</span>";
+    let h=TEAM[k]+": "+a+(a===1?" area":" areas")+" · "+p+(p===1?" pt":" pts");
+    if(S.gmode==="random")h+=' · <span class="rr" title="Re-rolls left" aria-label="Re-rolls left">'+dice+" "+rrLeft(k)+"</span>";
     $(k==="red"?"sr":"sb").innerHTML=h;
   });
 }
 function tick(){
   let txt="",pct="0%",up=false;
-  if(S.gmode==="random"&&S.cur&&S.rollAt&&!S.over){
-    const left=S.tsec-(Date.now()-S.rollAt)/1000;
+  const t0=stealOpen?stealAt:(S.cur&&S.rollAt?S.rollAt:0);
+  if(S.gmode==="random"&&t0&&!S.over){
+    const left=S.tsec-(Date.now()-t0)/1000;
     txt=left>0?fmt(left):"Time’s up!";pct=Math.max(0,Math.min(100,left/S.tsec*100))+"%";up=left<=0;
   }
   $("dtm").textContent=txt;$("dbar").style.width=pct;$("rollbox").classList.toggle("up",up);
@@ -540,9 +544,9 @@ function renderTurn(){
   pill.className="tpill";
   t.style.display=(sh||over)?"":"none";
   $("trow").style.display=sh?"":"none";
-  $("big").textContent=ri.l||"\u2013";
+  $("big").textContent=ri.l||"–";
   $("tnote").style.display=sh||over?"":"none";
-  $("tnote").textContent=over?"The game has ended.":(ri.l?"Next word starts with "+ri.l+" \u00b7 "+ri.note:ri.note);
+  $("tnote").textContent=over?"The game has ended.":(ri.l?"Next word starts with "+ri.l+" · "+ri.note:ri.note);
   $("pass").style.display=over?"none":"";
   $("swap").style.display=over?"none":"";
   $("roll").style.display=(sh&&ri.l&&!over)?"":"none";
@@ -652,7 +656,7 @@ function showBannerText(head,sub,team){
   const el=$("banner");
   el.className="banner "+team;
   $("bh").textContent=head;
-  $("bw").textContent=sub;
+  $("bsub").textContent=sub;
   void el.offsetWidth;
   el.classList.add("show");
   clearTimeout(bannerT);bannerT=setTimeout(()=>el.classList.remove("show"),3500);
